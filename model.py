@@ -2,7 +2,6 @@ import torch
 import torch.nn as nn
 import torch.distributions as tdist
 
-
 class SocialCellLocal(nn.Module):
     def __init__(self,
                  spatial_input=2,
@@ -124,8 +123,9 @@ class SocialImplicit(nn.Module):
                  bins=[0, 0.01, 0.1, 1.2],
                  noise_weight=[0.05, 1, 4, 8]):
         super(SocialImplicit, self).__init__()
-
-        self.bins = torch.Tensor(bins).cuda()
+        
+        self.bins = bins
+        self.register_buffer('bins_tensor', torch.tensor(bins), persistent=False)
 
         self.implicit_cells = nn.ModuleList([
             SocialCellGlobal(spatial_input=spatial_input,
@@ -133,16 +133,15 @@ class SocialImplicit(nn.Module):
                              temporal_input=temporal_input,
                              temporal_output=temporal_output,
                              noise_w=noise_weight)
-            for i in range(len(self.bins))
+            for i in range(len(bins))
         ])
 
         self.noise = tdist.multivariate_normal.MultivariateNormal(
             torch.zeros(2), torch.Tensor([[1, 0], [0, 1]]))
 
-    def forward(self, v, obs_traj, KSTEPS=20):
+    def forward(self, v, KSTEPS=20):
 
-        noise = self.noise.sample((KSTEPS, )).unsqueeze(-1).unsqueeze(-1).to(
-            v.device).double().contiguous()
+        noise = self.noise.sample((KSTEPS, )).to(device=v.device, dtype=v.dtype).view(KSTEPS, 2, 1, 1).contiguous()
 
         #Social-Zones Section
         # Use max speed change(inf norm) to assign a zone
@@ -151,11 +150,10 @@ class SocialImplicit(nn.Module):
                                  dim=1)
         displacment_indx = torch.bucketize(
             norm,
-            self.bins,
+            self.bins_tensor,
             right=True,
         ) - 1  #Used to set each vector to a zone
-        v_out = torch.zeros(KSTEPS, 2, 12, v.shape[-1]).double().to(
-            v.device).contiguous()  #Stores results of each zone
+        v_out = torch.zeros((KSTEPS, 2, 12, v.shape[-1]), dtype=v.dtype, device=v.device).contiguous()  #Stores results of each zone
         #Per each Social-Zone, call the proper Social-Cell
         for i in range(len(self.bins)):
             select = displacment_indx == i

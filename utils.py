@@ -1,23 +1,12 @@
 import os
 import math
-import sys
 
 import torch
-import torch.nn as nn
 import numpy as np
-import torch.nn.functional as Func
-from torch.nn import init
-from torch.nn.parameter import Parameter
-from torch.nn.modules.module import Module
-
-import torch.optim as optim
 
 from torch.utils.data import Dataset
-from torch.utils.data import DataLoader
-from numpy import linalg as LA
 import networkx as nx
 from tqdm import tqdm
-import time
 import pickle
 
 
@@ -125,6 +114,7 @@ class TrajectoryDataset(Dataset):
         args_str = data_dir + str(obs_len) + str(pred_len) + str(skip) + \
             str(threshold) + str(min_ped) + str(norm_lap_matr)
         pkl_path = './pkls/' + args_str.replace("/", "_") + '.pkl'
+        os.makedirs('./pkls/', exist_ok=True)
 
         if os.path.exists(pkl_path):
             print("Dataset found, Loading dataset from:", pkl_path)
@@ -328,6 +318,7 @@ class TrajectoryDatasetEval(Dataset):
         args_str = data_dir + str(obs_len) + str(pred_len) + str(skip) + \
             str(threshold) + str(min_ped) + str(norm_lap_matr)
         pkl_path = './pkls/' + args_str.replace("/", "_") + '.pkl'
+        os.makedirs('./pkls/', exist_ok=True)
 
         if os.path.exists(pkl_path):
             print("Dataset found, Loading dataset from:", pkl_path)
